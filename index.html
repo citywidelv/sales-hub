@@ -644,7 +644,7 @@ function tag(bad, txt){ return '<span class="tg' + (bad ? ' bad' : '') + '">' + 
 function metricCell(p, d){
 var c = calc(p, d[0], d[2]), h = '<div class="scm"><div class="l">' + esc(d[1]) + '</div>', v = d[2] ? money(c.val) : num(c.val);
 if(c.state === "none") return h + '<div class="v">' + v + '</div><div class="s">No goal on file for this month.</div></div>';
-if(c.state === "nogoal") return h + '<div class="v">' + v + '<span class="tg soft">' + (p.zeroMet ? 'No goal this month' : 'No goal yet') + '</span></div><div class="s">' + (p.zeroMet ? 'No goal while ramping up. It counts as met.' : 'The goal to date is zero.') + '</div></div>';
+if(c.state === "nogoal") return h + '<div class="v">' + v + '<span class="tg soft">' + (p.zeroMet && d[2] ? 'No goal this month' : 'No goal yet') + '</span></div><div class="s">' + (p.zeroMet && d[2] ? 'No goal while ramping up. It counts as met.' : 'The goal to date is zero.') + '</div></div>';
 h += '<div class="v">' + c.pct + '%' + tag(c.bad, c.tag) + '</div>' + bar(c.pct, c.tick, c.bad);
 if(d[2]) h += '<div class="s">' + money(c.val) + ' of ' + money(c.goal) + '. Pace today is ' + SCD.per.pace + '%.</div>';
 else h += '<div class="s">' + num(c.val) + ' ' + d[3] + '. Goal to date is ' + num(c.goal) + '.</div>';
@@ -700,7 +700,7 @@ return h + '</tbody></table></div></div>';
 function teamCell(p, d){
 var c = calc(p, d[0], d[2]), v = d[2] ? money(c.val) : num(c.val);
 if(c.state === "none") return '<td><b>' + v + '</b><span class="d">No goal on file</span></td>';
-if(c.state === "nogoal") return '<td><b>' + v + '</b><span class="d">' + (p.zeroMet ? 'No goal this month' : 'No goal yet') + '</span></td>';
+if(c.state === "nogoal") return '<td><b>' + v + '</b><span class="d">' + (p.zeroMet && d[2] ? 'No goal this month' : 'No goal yet') + '</span></td>';
 return '<td>' + bar(c.pct, c.tick, c.bad) + '<b>' + c.pct + '%</b><span class="d">' + v + ' of ' + (d[2] ? money(c.goal) : num(c.goal)) + '</span></td>';
 }
 function teamHtml(p){
