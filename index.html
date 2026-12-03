@@ -16,7 +16,11 @@ weekly sales report definitions. You are (#who) drives the scorecard and marks t
 Ops Hub; the four menu buttons are the four group headings of the one Sales Tools menu in nav.js (CW_NAV contract unchanged). Hero removed.
 Station Casino Survey button removed (TJ, Nov 28 2026). The monthly appointment table folded into each call block tile. The call block paints
 from the saved feed first. Same sales_event / sales_undo payloads and the same ?sales=feed read. Tokens: six step type scale 12/13/15/17/21/28,
-44px controls, radius 6/11/18. The page before this build is commit 98079fe. -->
+44px controls, radius 6/11/18. The page before this build is commit 98079fe.
+build 2026-12-03-month: the scorecard knows the calendar. When the month has changed and the morning refresh has not posted the new month,
+the header says the numbers are last month's final numbers. A month with no goals posted borrows the last month's contract goals and says so,
+without that month's one-time ramp dates. A month's ramp can set a seller's own daily minimums (fvDay, callMwf, callTuTh, bsMonth), used for
+Trisha's learning month, December 2026. -->
 <style>
 /* Sales Hub home. Overhaul build 2026-11-28. Same tokens as the Ops Hub overhaul of Nov 21 2026.
    Layout idea: one column of work. Quick links, the scorecard strip, then the call block.
@@ -522,7 +526,13 @@ var use = secs.filter(function(s){ return String(s.d.mStart).slice(0, 7) === mSt
 var M = { cfg:cs, mStart:mStart, asOf:asOf, notes:[], saved: use.map(function(s){ return s.saved; }).sort().pop() || "", P:{}, pipe:{}, quotes:[], started:[], have:{} };
 var months = cs.months || {}, keys = Object.keys(months).sort();
 M.mg = months[mStart.slice(0, 7)];
-if(!M.mg && keys.length){ M.mg = months[keys[keys.length - 1]]; M.notes.push("Goals carried over from " + MONTHS[+keys[keys.length - 1].slice(5) - 1] + "."); }
+if(!M.mg && keys.length){
+/* No goals posted for this month yet. Borrow the last month on file, without its one-time start dates and one-time amounts. */
+var last = months[keys[keys.length - 1]] || {}, rc = {};
+Object.keys(last.ramp || {}).forEach(function(n){ var o = {}, src = last.ramp[n]; Object.keys(src).forEach(function(k){ if(["actFrom", "fvFrom", "bsFrom", "callBase", "note"].indexOf(k) < 0) o[k] = src[k]; }); rc[n] = o; });
+M.mg = { market:last.market, contract:last.contract, brooke:last.brooke, ramp:rc }; M.carried = MONTHS[+keys[keys.length - 1].slice(5) - 1];
+M.notes.push(MONTHS[+mStart.slice(5, 7) - 1] + " goals are not posted yet, so these are " + M.carried + "'s goals.");
+}
 M.mg = M.mg || {};
 var per = M.per = scPeriod(cs, mStart, asOf);
 use.forEach(function(s){
@@ -577,9 +587,9 @@ var hasGoal = cg != null;
 p.m = {
 contract:{ val:Math.round(p.startedAmt), goal: hasGoal ? cg : null },
 proposed:{ val:g(dd, "m_propd"), goal: pg != null ? pg : hasGoal ? cg * 3 : null },
-appts:{ val:g(dd, "m_bs"), goal: ramp.bsPerWeek ? ramp.bsPerWeek * per.wkDone(ramp.bsFrom || from) : Math.round(12 * per.wkDone() / per.wkMonth * f) },
-visits:{ val:g(dd, "m_fv"), goal: Math.round(5 * per.mwf(ramp.fvFrom || from) * f) },
-calls:{ val:g(dd, "m_call"), goal: Math.round((10 * per.mwf(from) + 20 * per.tuth(from)) * f + (ramp.callBase || 0)) }
+appts:{ val:g(dd, "m_bs"), goal: ramp.bsMonth != null ? Math.round(ramp.bsMonth * per.wkDone(ramp.bsFrom || from) / per.wkMonth * f) : ramp.bsPerWeek ? ramp.bsPerWeek * per.wkDone(ramp.bsFrom || from) : Math.round(12 * per.wkDone() / per.wkMonth * f) },
+visits:{ val:g(dd, "m_fv"), goal: Math.round((ramp.fvDay != null ? ramp.fvDay : 5) * per.mwf(ramp.fvFrom || from) * f) },
+calls:{ val:g(dd, "m_call"), goal: Math.round(((ramp.callMwf != null ? ramp.callMwf : 10) * per.mwf(from) + (ramp.callTuTh != null ? ramp.callTuTh : 20) * per.tuth(from)) * f + (ramp.callBase || 0)) }
 };
 p.last = { calls:g(dd, "lw_call"), visits:g(dd, "lw_fv"), appts:g(dd, "lw_bs"), props:g(dd, "lw_prop"), amt:g(dd, "lw_propd") };
 var r = p.r = ratios(dd);
@@ -718,10 +728,13 @@ return;
 card.hidden = false;
 var p = me, per = SCD.per, h = "";
 var stale = SCD.saved && (Date.now() - new Date(SCD.saved).getTime()) > 36 * 3600000;
+/* The morning refresh posts numbers through yesterday. When yesterday is in a later month than the numbers, they are last month's. */
+var calYm = laDate(new Date(Date.now() - 86400000)).slice(0, 7), behind = calYm > per.ym;
+var lead = behind ? 'These are ' + per.month + '\'s final numbers. ' + MONTHS[+calYm.slice(5) - 1] + ' has not posted yet. ' : stale ? 'Not refreshed since ' + day(SCD.saved.slice(0, 10)) + '. ' : '';
 var asof = (p && p.kind === "marketing" ? 'Appointments through ' + day(SCD.asOf) + '.' + (p.mkAsOf ? ' Marketing numbers through ' + day(p.mkAsOf) + '.' : '') : 'Contracts, proposals and activity through ' + day(SCD.asOf) + '.') + (SCD.notes.length ? ' ' + SCD.notes.join(' ') : '');
 h += '<div class="schead"><h2 id="sch">' + (p ? esc(p.first) + ', your ' + per.month : 'Team scorecard') + '</h2>';
 if(p){ var mc = metCount(p); if(mc[1]) h += '<span class="tg">' + mc[0] + ' of ' + mc[1] + ' goals met</span>'; }
-h += '<span class="asof' + (stale ? ' stale' : '') + '">' + (stale ? 'Not refreshed since ' + day(SCD.saved.slice(0, 10)) + '. ' : '') + esc(asof) + '</span>' + (p ? '<button class="btn" type="button" id="scteam" aria-expanded="' + scTeam + '">' + (scTeam ? 'Hide team' : 'Show team') + '</button>' : '') + '</div>';
+h += '<span class="asof' + (stale || behind ? ' stale' : '') + '">' + esc(lead) + esc(asof) + '</span>' + (p ? '<button class="btn" type="button" id="scteam" aria-expanded="' + scTeam + '">' + (scTeam ? 'Hide team' : 'Show team') + '</button>' : '') + '</div>';
 if(p && p.kind === "marketing"){
 h += '<div class="scgrid c4">' + p.mk.map(mkCell).join("") + '</div>';
 h += '<div class="scfoot"><p>' + (p.mkStale ? 'This month\'s marketing numbers post with the Friday weekly report. ' : '') + 'Email conversions stay on the weekly sales report.</p></div>';
