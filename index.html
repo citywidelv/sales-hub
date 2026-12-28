@@ -491,9 +491,11 @@ var hol = {}, shol = {}, half = {};
 (cfg.holidays || []).forEach(function(h){ hol[h] = 1; });
 (cfg.salesHolidays || []).forEach(function(h){ shol[h] = 1; });
 /* TJ, Nov 27 2026: no activity goal on a holiday, and the workday before and the workday after count as half days */
+/* TJ, Dec 28 2026: Christmas and New Year's are different. Only the workday before (Christmas Eve, New Year's Eve) is a half day. The day after is a full day. */
+function yearEnd(x){ var mo = x.getMonth(), dy = x.getDate(); return (mo === 11 && dy >= 24) || (mo === 0 && dy <= 2); }
 Object.keys(shol).forEach(function(h){
 var hd = ld(h); if(hd.getDay() === 0 || hd.getDay() === 6) return;
-[-1, 1].forEach(function(step){ var x = new Date(hd); for(var i = 0; i < 7; i++){ x.setDate(x.getDate() + step); var kk = ymd(x); if(x.getDay() !== 0 && x.getDay() !== 6 && !shol[kk]){ half[kk] = 0.5; break; } } });
+(yearEnd(hd) ? [-1] : [-1, 1]).forEach(function(step){ var x = new Date(hd); for(var i = 0; i < 7; i++){ x.setDate(x.getDate() + step); var kk = ymd(x); if(x.getDay() !== 0 && x.getDay() !== 6 && !shol[kk]){ half[kk] = 0.5; break; } } });
 });
 function wt(x){ var kk = ymd(x), w = x.getDay(); if(w === 0 || w === 6 || shol[kk]) return 0; return half[kk] || 1; }
 function sum(from, dows){ var a = from && ld(from) > m0 ? ld(from) : new Date(m0), t = 0; for(var x = new Date(a); x <= A; x.setDate(x.getDate() + 1)){ if(dows.indexOf(x.getDay()) >= 0) t += wt(x); } return t; }
