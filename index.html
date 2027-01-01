@@ -265,6 +265,8 @@ nav.mainnav{background:var(--black);border-bottom:3px solid var(--red);position:
 .navfade{display:block}
 }
 </style>
+<link rel="stylesheet" href="https://citywidelv.github.io/cw-ops-desk/cw-glass.css?v=20270101">
+<link rel="stylesheet" href="https://citywidelv.github.io/cw-ops-desk/club.css?v=20270101">
 <link rel="stylesheet" href="https://citywidelv.github.io/cw-base.css">
 </head>
 <body>
@@ -331,6 +333,8 @@ nav.mainnav{background:var(--black);border-bottom:3px solid var(--red);position:
 <script src="nav.js"></script>
 <script src="https://citywidelv.github.io/cw-ops-desk/cw-nav.js"></script>
 <script src="https://citywidelv.github.io/cw-ops-desk/cw-auth.js"></script>
+<script src="https://citywidelv.github.io/cw-ops-desk/cw-glass.js?v=20270101"></script>
+<script src="https://citywidelv.github.io/cw-ops-desk/club.js?v=20270101"></script>
 <script>
 "use strict";
 /* Sales Hub home. Build 2026-11-28.
@@ -677,7 +681,7 @@ h += '<h3>What your goal takes</h3><p class="lead">' + (p.zeroMet ? 'There is no
 }
 var st = p.started, bk = p.booked, qs = p.quotes;
 h += '<div class="tools"><h3>' + esc(p.first) + "'s contracts and pipeline</h3>" +
-'<div class="seg" role="group" aria-label="Which list"><button type="button" data-sct="started" aria-pressed="' + (scTab === "started") + '">Started in ' + per.month + ' &nbsp;' + st.length + '</button><button type="button" data-sct="booked" aria-pressed="' + (scTab === "booked") + '">Booked for ' + per.nextMonth + ' &nbsp;' + bk.length + '</button><button type="button" data-sct="pipe" aria-pressed="' + (scTab === "pipe") + '">Open quotes &nbsp;' + p.pipeN + '</button></div>';
+'<div class="seg" data-glass="solid" role="group" aria-label="Which list"><button type="button" data-sct="started" aria-pressed="' + (scTab === "started") + '">Started in ' + per.month + ' &nbsp;' + st.length + '</button><button type="button" data-sct="booked" aria-pressed="' + (scTab === "booked") + '">Booked for ' + per.nextMonth + ' &nbsp;' + bk.length + '</button><button type="button" data-sct="pipe" aria-pressed="' + (scTab === "pipe") + '">Open quotes &nbsp;' + p.pipeN + '</button></div>';
 var list = scTab === "started" ? st : scTab === "booked" ? bk : qs, sortOpts = scTab === "pipe" ? [["soon", "Soonest start first"], ["big", "Largest first"]] : [["new", "Newest first"], ["big", "Largest first"]];
 var sort = sortOpts.some(function(o){ return o[0] === scSort; }) ? scSort : sortOpts[0][0];
 if(list.length > 1) h += '<label for="scsort">Sort</label><select id="scsort">' + sortOpts.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === sort ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>';
@@ -775,6 +779,7 @@ sel.innerHTML = '<option value="">Pick your name</option>' + names.map(function(
 sel.value = want; if(sel.value !== want) sel.value = "";
 me = SCD ? SCD.people.filter(function(p){ return p.label === sel.value; })[0] || null : null;
 sel.classList.toggle("need", !!SCD && !me);
+CWClub.render();
 }
 function initWho(){
 var sel = document.getElementById("who");
@@ -883,6 +888,7 @@ var started = false;
 function startApp(){
 if(started) return; started = true;
 initNav(); initSearch(); dayNote(); initWho(); scInit(); cbInit();
+CWClub.init({ hub:"sales", me:function(){ return me ? me.label : ""; }, post:post });
 }
 CWAuth.hubGate({ hub:"sales", kind:"auth", input:"pc", button:"enter", err:"gerr", note:"gnote", gate:"gate", app:"app", onUnlock:function(){ startApp(); } });
 document.getElementById("signout").addEventListener("click", function(e){
